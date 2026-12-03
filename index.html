@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Untuk noeL</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+            user-select: none;
+        }
+
+        html, body {
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
+            overflow: hidden;
+            background: #090314;
+            background: radial-gradient(circle at center, #1b0c33 0%, #080312 100%);
+            position: relative;
+        }
+
+        /* Canvas Partikel Latar Belakang */
+        #particleCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Glassmorphism Card Style */
+        .glass-card {
+            background: rgba(22, 11, 38, 0.88);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7),
+                        0 0 30px rgba(236, 72, 153, 0.2);
+        }
+
+        /* HALAMAN 1 - POSISI TENGAH PRESISI */
+        #screen1 {
+            position: absolute !important;
+            top: 50% !important;
+            left: 50% !important;
+            transform: translate(-50%, -50%) !important;
+            width: 90% !important;
+            max-width: 480px !important;
+            z-index: 20 !important;
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        #screen1.hidden-screen {
+            opacity: 0;
+            pointer-events: none;
+            transform: translate(-50%, -45%) scale(0.95) !important;
+        }
+
+        /* HALAMAN 2 */
+        #screen2 {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+
+        #screen2.active-screen {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* CAROUSEL 3D ROTATION (AGAK DITAIKKAN AGAR BERAPALAN DENGAN PESAN DI BAWAH) */
+        .carousel-container {
+            position: absolute;
+            top: 35%;
+            left: 50%;
+            width: 260px;
+            height: 260px;
+            transform: translate(-50%, -50%);
+            perspective: 1000px;
+            z-index: 15;
+            transition: all 0.4s ease;
+        }
+
+        .carousel-spinner {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            transform-style: preserve-3d;
+            animation: spin3D 22s infinite linear;
+        }
+
+        .carousel-spinner:hover {
+            animation-play-state: paused;
+        }
+
+        @keyframes spin3D {
+            from { transform: rotateY(0deg) rotateX(10deg); }
+            to { transform: rotateY(360deg) rotateX(10deg); }
+        }
+
+        .photo-card {
+            position: absolute;
+            width: 95px;
+            height: 120px;
+            left: 82px;
+            top: 70px;
+            border-radius: 12px;
+            border: 3px solid rgba(255, 255, 255, 0.95);
+            box-shadow: 0 0 20px rgba(236, 72, 153, 0.65);
+            overflow: hidden;
+            cursor: pointer;
+            transition: filter 0.3s, transform 0.3s;
+            background: #19102a;
+        }
+
+        .photo-card:hover {
+            filter: brightness(1.2);
+            transform: scale(1.05);
+        }
+
+        .photo-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* LINGKARAN TENGAH (BERUBAH DARI HATI KE BULAN SAAT DIKLIK) */
+        .center-circle-btn {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 110px;
+            height: 110px;
+            z-index: 25;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(6px);
+            box-shadow: 0 0 40px rgba(236, 72, 153, 0.6);
+            transition: all 0.4s ease;
+        }
+
+        .center-circle-btn svg {
+            width: 70px;
+            height: 70px;
+            filter: drop-shadow(0 0 15px rgba(244, 63, 94, 0.9));
+            transition: all 0.4s ease;
+        }
+
+        #screen2.pesan-open .center-circle-btn {
+            background: rgba(240, 240, 255, 0.95);
+            box-shadow: 0 0 50px rgba(255, 255, 255, 0.85);
+        }
+
+        #screen2.pesan-open .center-circle-btn svg {
+            opacity: 0;
+            transform: scale(0.4);
+        }
+
+        /* KARTU PESAN INLINE (DIPERKECIL & DITURUNKAN KE PALING BAWAH) */
+        #pesanModalCard {
+            position: absolute !important;
+            bottom: 25px !important;
+            left: 50% !important;
+            transform: translateX(-50%) translateY(20px) scale(0.95) !important;
+            width: 90% !important;
+            max-width: 380px !important;
+            z-index: 35 !important;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            background: rgba(14, 8, 28, 0.95);
+            border: 1px solid rgba(244, 63, 94, 0.4);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.85), 0 0 30px rgba(244, 63, 94, 0.3);
+            border-radius: 20px;
+        }
+
+        #pesanModalCard.show-pesan {
+            opacity: 1 !important;
+            visibility: visible !important;
+            transform: translateX(-50%) translateY(0) scale(1) !important;
+        }
+
+        /* BUNGA MELAYANG DI BAWAH */
+        .bottom-flowers {
+        position: absolute;
+        bottom: -5px;
+        width: 100%;
+        display: flex;
+        justify-content: space-around;
+        align-items: flex-end;
+        z-index: 12;
+        pointer-events: none;
+        padding: 0 3%;
+        opacity: 1; /* <-- Nilai 1 membuat bunga langsung tampil tanpa perlu klik tombol love */
+    }
+
+        #screen2.pesan-open .bottom-flowers {
+            opacity: 1;
+        }
+
+        .flower-item {
+        font-size: 2.3rem;
+        animation: sway 3s infinite ease-in-out alternate;
+        filter: drop-shadow(0 0 10px rgba(244, 63, 94, 0.5));
+        }
+
+        @keyframes sway {
+        0% { transform: rotate(-10deg) translateY(0); }
+        100% { transform: rotate(10deg) translateY(-5px); }
+    }
+
+        /* MODAL LIGHTBOX FOTO */
+        #modalFoto {
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            z-index: 110 !important;
+            display: flex !important;
+            justify-content: center !important;
+            align-items: center !important;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(6px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        #modalFoto.active-modal {
+            opacity: 1;
+            pointer-events: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Audio Musik Latar Belakang -->
+    <audio id="bgMusic" loop src="el_mp3.mp3"></audio>
+
+    <!-- Canvas Partikel Background -->
+    <canvas id="particleCanvas"></canvas>
+
+    <!-- ==================== TAMPILAN 1 ==================== -->
+    <div id="screen1">
+        <div class="glass-card p-8 sm:p-10 rounded-3xl text-center flex flex-col items-center justify-center">
+            <!-- Bunga Sakura -->
+            <div class="text-4xl mb-3 animate-bounce">🌸</div>
+            
+            <!-- Judul Teks -->
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-white mb-4 tracking-wide">
+                Untuk noeL
+            </h1>
+            
+            <p class="text-pink-100/80 text-xs sm:text-sm leading-relaxed mb-8 max-w-xs sm:max-w-sm">
+                Ada seseorang yang mungkin tidak sadar betapa spesialnya dirinya. Jadi aku membuat halaman kecil ini untuk menyimpan sedikit cerita tentang dia.
+            </p>
+            
+            <!-- Tombol Lihat -->
+            <button onclick="goToScreen2()" class="px-8 py-3 bg-gradient-to-r from-pink-500 to-purple-600 text-white font-medium rounded-full shadow-lg hover:shadow-pink-500/50 hover:scale-105 transition-all duration-300 flex items-center gap-2 cursor-pointer">
+                Lihat 💟
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== TAMPILAN 2 ==================== -->
+    <div id="screen2">
+        <!-- Tombol Kembali -->
+        <button onclick="goToScreen1()" class="absolute top-6 left-6 z-30 px-5 py-2 rounded-full glass-card text-pink-200 text-sm font-medium hover:bg-white/10 transition cursor-pointer flex items-center gap-2">
+            ← Kembali
+        </button>
+
+        <!-- Tombol Musik -->
+        <button id="musicBtn" onclick="toggleMusic()" class="absolute top-6 right-6 z-30 w-10 h-10 rounded-full glass-card text-pink-200 text-sm font-medium hover:bg-white/10 transition cursor-pointer flex items-center justify-center">
+            🎵
+        </button>
+        
+        <!-- Carousel Foto 3D -->
+        <div class="carousel-container">
+            <div class="carousel-spinner" id="carouselSpinner">
+                <!-- Foto 1 s/d 8 (Auto Generated) -->
+            </div>
+
+            <!-- Tombol Tengah Carousel -->
+            <div class="center-circle-btn" onclick="togglePesan()">
+                <svg viewBox="0 0 100 100">
+                    <path d="M50,88 C50,88 15,60 15,35 C15,20 27,10 40,10 C46,10 50,15 50,15 C50,15 54,10 60,10 C73,10 85,20 85,35 C85,60 50,88 50,88 Z" fill="#ff4b8b" />
+                </svg>
+            </div>
+        </div>
+
+        <!-- KARTU PESAN INLINE (DIPERKECIL DAN DITURUNKAN POSISINYA) -->
+        <div id="pesanModalCard" class="p-3.5 sm:p-4 text-center">
+            <!-- Header Pesan -->
+            <div class="flex items-center justify-center gap-2 mb-2">
+                <span class="text-pink-400 text-sm">💌</span>
+                <h3 class="text-xs sm:text-sm font-bold text-pink-300">Pesan</h3>
+            </div>
+
+            <!-- Teks Pesan Romantis -->
+            <p class="text-slate-100 text-[11px] sm:text-xs leading-relaxed mb-2.5 px-2 font-normal">
+                Ada orang yang tidak perlu melakukan sesuatu yang luar biasa untuk menjadi spesial. Cukup menjadi dirinya sendiri, dan itu sudah membuat semuanya terasa berbeda. ❤️
+            </p>
+
+            <!-- Player Canvas Animation Stickman (Ukuran Ringkas) -->
+            <div class="relative w-full bg-[#100720] rounded-xl overflow-hidden border border-purple-900/50 p-2 mb-2">
+                <canvas id="doodleCanvas" width="360" height="100" class="w-full h-auto block rounded-lg"></canvas>
+                
+                <!-- Controls bar -->
+                <div class="flex items-center justify-between text-[11px] text-slate-400 px-2 mt-1">
+                    <button id="playBtn" onclick="togglePlay()" class="hover:text-pink-400 cursor-pointer text-xs">▶</button>
+                    <span class="text-[10px] font-mono">0:00 / 0:10</span>
+                    <button class="hover:text-pink-400 cursor-pointer">⋮</button>
+                </div>
+            </div>
+
+            <div class="text-[10px] text-pink-300/70 flex items-center justify-center gap-1">
+                ⚡ Kecepatan <span class="bg-purple-900/50 px-2 py-0.5 rounded text-pink-200 font-mono">1x ⌄</span>
+            </div>
+        </div>
+
+        <!-- BUNGA MELAYANG BERJEJER DI HALAMAN 2 (PERSIS REFERENSI) -->
+        <div class="bottom-flowers">
+            <span class="flower-item" style="animation-delay: 0s;">🌸</span>
+            <span class="flower-item" style="animation-delay: 0.4s;">🌺</span>
+            <span class="flower-item" style="animation-delay: 0.8s;">🌼</span>
+            <span class="flower-item" style="animation-delay: 0.2s;">🌷</span>
+            <span class="flower-item" style="animation-delay: 0.6s;">🌸</span>
+            <span class="flower-item" style="animation-delay: 1s;">🌹</span>
+            <span class="flower-item" style="animation-delay: 0.3s;">🌻</span>
+        </div>
+
+        <!-- Footer Netlify -->
+        <div class="absolute bottom-3 right-6 z-30 text-xs text-slate-400 flex items-center gap-1 opacity-70">
+            <span class="text-teal-400">✦</span> Powered by Raizell
+        </div>
+    </div>
+
+    <!-- ==================== MODAL LIGHTBOX FOTO ==================== -->
+    <div id="modalFoto" onclick="closeModalFoto()">
+        <div class="max-w-md w-11/12 p-2 relative" onclick="event.stopPropagation()">
+            <img id="imgZoom" src="" alt="Zoom Foto" class="w-full h-auto rounded-2xl border-2 border-pink-400 shadow-2xl">
+            <p class="text-center text-pink-200 text-xs mt-3">Klik di mana saja untuk menutup</p>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // DAFTAR FOTO CAROUSEL 3D
+        const photoList = [
+            "foto1.jpeg",
+            "foto2.jpeg",
+            "foto3.jpeg",
+            "foto4.jpeg",
+            "foto5.jpeg",
+            "foto6.jpeg",
+            "foto7.jpeg",
+            "foto8.jpeg"
+        ];
+
+        // LOGIC MUSIK
+        const bgMusic = document.getElementById('bgMusic');
+        const musicBtn = document.getElementById('musicBtn');
+        let isMusicPlaying = false;
+
+        function playMusic() {
+            bgMusic.play().then(() => {
+                isMusicPlaying = true;
+                musicBtn.innerText = '🎵';
+            }).catch(() => {
+                isMusicPlaying = false;
+                musicBtn.innerText = '🔇';
+            });
+        }
+
+        function toggleMusic() {
+            if (isMusicPlaying) {
+                bgMusic.pause();
+                isMusicPlaying = false;
+                musicBtn.innerText = '🔇';
+            } else {
+                bgMusic.play();
+                isMusicPlaying = true;
+                musicBtn.innerText = '🎵';
+            }
+        }
+
+        // MEMBUAT FOTO CAROUSEL 3D
+        const spinner = document.getElementById('carouselSpinner');
+        const count = photoList.length;
+        const radius = 155;
+
+        photoList.forEach((url, index) => {
+            const angle = (index / count) * 360;
+            const card = document.createElement('div');
+            card.className = 'photo-card';
+            card.style.transform = `rotateY(${angle}deg) translateZ(${radius}px)`;
+            
+            const img = document.createElement('img');
+            img.src = url;
+            img.onclick = () => openModalFoto(url);
+            
+            card.appendChild(img);
+            spinner.appendChild(card);
+        });
+
+        // NAVIGASI PERPINDAHAN HALAMAN
+        function goToScreen2() {
+            document.getElementById('screen1').classList.add('hidden-screen');
+            document.getElementById('screen2').classList.add('active-screen');
+            playMusic();
+        }
+
+        function goToScreen1() {
+            document.getElementById('screen1').classList.remove('hidden-screen');
+            document.getElementById('screen2').classList.remove('active-screen');
+            document.getElementById('screen2').classList.remove('pesan-open');
+            document.getElementById('pesanModalCard').classList.remove('show-pesan');
+        }
+
+        // TOGGLE KARTU PESAN INLINE
+        function togglePesan() {
+            const card = document.getElementById('pesanModalCard');
+            const screen2 = document.getElementById('screen2');
+            
+            card.classList.toggle('show-pesan');
+            screen2.classList.toggle('pesan-open');
+            
+            if (card.classList.contains('show-pesan')) {
+                startDoodleAnimation();
+            }
+        }
+
+        // CONTROL LIGHTBOX FOTO
+        function openModalFoto(url) {
+            document.getElementById('imgZoom').src = url;
+            document.getElementById('modalFoto').classList.add('active-modal');
+        }
+
+        function closeModalFoto() {
+            document.getElementById('modalFoto').classList.remove('active-modal');
+        }
+
+        // BACKGROUND PARTICLES CANVAS
+        const pCanvas = document.getElementById('particleCanvas');
+        const pCtx = pCanvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            pCanvas.width = window.innerWidth;
+            pCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+            reset() {
+                this.x = Math.random() * pCanvas.width;
+                this.y = Math.random() * pCanvas.height;
+                this.size = Math.random() * 2.5 + 0.5;
+                this.speedY = -(Math.random() * 0.5 + 0.2);
+                this.opacity = Math.random() * 0.7 + 0.3;
+                this.isHeart = Math.random() < 0.25;
+            }
+            update() {
+                this.y += this.speedY;
+                if (this.y < 0) this.reset();
+            }
+            draw() {
+                pCtx.save();
+                pCtx.globalAlpha = this.opacity;
+                if (this.isHeart) {
+                    pCtx.fillStyle = '#ec4899';
+                    pCtx.font = '10px serif';
+                    pCtx.fillText('♥', this.x, this.y);
+                } else {
+                    pCtx.fillStyle = '#ffffff';
+                    pCtx.beginPath();
+                    pCtx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    pCtx.fill();
+                }
+                pCtx.restore();
+            }
+        }
+
+        for (let i = 0; i < 60; i++) particles.push(new Particle());
+
+        function animateParticles() {
+            pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animateParticles);
+        }
+        animateParticles();
+
+        // CANVAS DOODLE PLAYER ANIMATION
+        const dCanvas = document.getElementById('doodleCanvas');
+        const dCtx = dCanvas.getContext('2d');
+        let isPlaying = true;
+        let frame = 0;
+
+        function togglePlay() {
+            isPlaying = !isPlaying;
+            document.getElementById('playBtn').innerText = isPlaying ? '⏸' : '▶';
+        }
+
+        function drawDoodle() {
+            if (!isPlaying) {
+                requestAnimationFrame(drawDoodle);
+                return;
+            }
+            frame++;
+            dCtx.clearRect(0, 0, dCanvas.width, dCanvas.height);
+
+            // Background Player
+            dCtx.fillStyle = '#100720';
+            dCtx.fillRect(0, 0, dCanvas.width, dCanvas.height);
+
+            const bounce = Math.sin(frame * 0.1) * 3;
+
+            // Stickman Karakter
+            dCtx.strokeStyle = '#ffffff';
+            dCtx.lineWidth = 2.2;
+
+            // Kepala
+            dCtx.beginPath();
+            dCtx.arc(180, 35 + bounce, 13, 0, Math.PI * 2);
+            dCtx.stroke();
+
+            // Mata
+            dCtx.fillStyle = '#ffffff';
+            dCtx.beginPath();
+            dCtx.arc(175, 32 + bounce, 1.8, 0, Math.PI * 2);
+            dCtx.arc(185, 32 + bounce, 1.8, 0, Math.PI * 2);
+            dCtx.fill();
+
+            // Badan
+            dCtx.beginPath();
+            dCtx.moveTo(180, 48 + bounce);
+            dCtx.lineTo(180, 75 + bounce);
+            dCtx.stroke();
+
+            // Buket Bunga Merah
+            dCtx.fillStyle = '#ef4444';
+            for (let i = -2; i <= 2; i++) {
+                dCtx.beginPath();
+                dCtx.arc(202 + (i * 3.5), 50 + bounce + (Math.abs(i)*1.5), 3.5, 0, Math.PI * 2);
+                dCtx.fill();
+            }
+
+            // Tangan
+            dCtx.beginPath();
+            dCtx.moveTo(180, 56 + bounce);
+            dCtx.lineTo(198, 56 + bounce);
+            dCtx.stroke();
+
+            // Teks Doodle
+            dCtx.font = 'bold 11px sans-serif';
+            dCtx.fillStyle = '#f472b6';
+            dCtx.fillText('YOU ARE MY', 145, 15);
+
+            requestAnimationFrame(drawDoodle);
+        }
+
+        function startDoodleAnimation() {
+            frame = 0;
+            isPlaying = true;
+            document.getElementById('playBtn').innerText = '⏸';
+            drawDoodle();
+        }
+    </script>
+</body>
+</html>
